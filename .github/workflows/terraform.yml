@@ -5,40 +5,48 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the reviewed plan to LocalStack
+        required: true
+        type: boolean
+        default: false
 
 jobs:
   localstack-ec2:
     runs-on: ubuntu-latest
-    services:
-      localstack:
-        image: localstack/localstack:latest
-        ports:
-          - 4566:4566
-        env:
-          SERVICES: ec2
-          AWS_DEFAULT_REGION: us-east-1
-          DEBUG: "0"
-          LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}
-        volumes:
-          - /var/run/docker.sock:/var/run/docker.sock
-        options: >-
-          --privileged
-          --health-cmd "curl -fsS http://localhost:4566/_localstack/health || exit 1"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 20
-          --health-start-period 10s
-
     env:
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
       AWS_DEFAULT_REGION: us-east-1
       TF_IN_AUTOMATION: "true"
       TF_VAR_localstack_endpoint: http://localhost:4566
+      TF_VAR_ami_id: ami-df5de72bdb3b
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+
+      - name: Start LocalStack EC2 emulator
+        run: |
+          docker run -d --name localstack-ci \
+            -p 4566:4566 \
+            -e SERVICES=ec2 \
+            -e AWS_DEFAULT_REGION=us-east-1 \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            localstack/localstack:latest
+
+      - name: Wait for LocalStack
+        run: |
+          for i in {1..60}; do
+            if curl -fsS http://localhost:4566/_localstack/health > /tmp/localstack-health.json; then
+              cat /tmp/localstack-health.json
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs localstack-ci
+          exit 1
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
@@ -50,7 +58,16 @@ jobs:
         run: terraform validate
 
       - name: Terraform Plan
-        run: terraform plan -input=false
+        run: terraform plan -input=false -out=tfplan
 
-      - name: Apply in LocalStack
-        run: terraform apply -auto-approve -input=false
+      - name: Apply in LocalStack only
+        if: github.event_name == 'workflow_dispatch' && inputs.apply
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: LocalStack logs on failure
+        if: failure()
+        run: docker logs localstack-ci
+
+      - name: Stop LocalStack container
+        if: always()
+        run: docker rm -f localstack-ci
