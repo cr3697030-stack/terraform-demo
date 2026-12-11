@@ -1,16 +1,24 @@
 terraform {
+  required_version = ">= 1.4.2"
+
   required_providers {
-    azurerm = {
-        source = "hashicorp/azurerm"
-        version = "~> 4.0"
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
   }
 }
-required_version = ">= 1.0.0"
-}
-provider "azurerm" {
-    features {}
 
-    subscription_id =
-var.subscription_id
-}        
-  
+provider "aws" {
+  region                      = var.aws_region
+  access_key                  = "test"
+  secret_key                  = "test"
+  s3_use_path_style           = true
+  skip_credentials_validation = true
+  skip_metadata_api_check     = true
+  skip_requesting_account_id  = true
+
+  endpoints {
+    ec2 = var.localstack_endpoint
+  }
+}

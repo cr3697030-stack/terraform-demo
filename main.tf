@@ -1,17 +1,8 @@
-resource "Azure resource_group"
-"rg" {
-    name      = "my-resource-group"
-    location  = "Central India"
+resource "aws_instance" "demo" {
+  ami           = var.ami_id
+  instance_type = var.instance_type
+
+  tags = {
+    Name = "terraform-demo-localstack"
+  }
 }
-
-resource "azurerm_virtual_network"
-"vnet" {
-    name                = "myvnet"
-    address_space       =
-["10.0.0.0/16"]
-    location            =
-azurerm_resource_group.rg.location
-    resource_group_name =
-azurerm_resource_group.rg.name
-}             
-
