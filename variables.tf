@@ -10,8 +10,8 @@ variable "localstack_endpoint" {
   default     = "http://localhost:4566"
 
   validation {
-    condition     = can(regex("^https?://(localhost|127\\.0\\.0\\.1)(:[0-9]+)?$", var.localstack_endpoint))
-    error_message = "For cost-free local testing, localstack_endpoint must point to localhost or 127.0.0.1."
+    condition     = can(regex("^https?://(localhost|127\\.0\\.0\\.1|host\\.docker\\.internal)(:[0-9]+)?$", var.localstack_endpoint))
+    error_message = "localstack_endpoint must point to LocalStack on localhost, 127.0.0.1, or host.docker.internal; do not use a real AWS endpoint."
   }
 }
 

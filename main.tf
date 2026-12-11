@@ -1,8 +1,8 @@
-resource "aws_instance" "demo" {
+resource "aws_instance" "my_ec2" {
   ami           = var.ami_id
-  instance_type = var.instance_type
+  instance_type = "t2.micro"
 
   tags = {
-    Name = "terraform-demo-localstack"
+    Name = "Chandru-localstack-EC2"
   }
 }

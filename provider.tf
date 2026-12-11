@@ -1,6 +1,4 @@
 terraform {
-  required_version = ">= 1.4.2"
-
   required_providers {
     aws = {
       source  = "hashicorp/aws"
@@ -10,7 +8,7 @@ terraform {
 }
 
 provider "aws" {
-  region                      = var.aws_region
+  region                      = "us-east-1"
   access_key                  = "test"
   secret_key                  = "test"
   s3_use_path_style           = true
